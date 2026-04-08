@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kółko i Krzyżyk</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: #1a1a2e;
+      font-family: 'Segoe UI', sans-serif;
+      color: #eee;
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 1rem;
+      letter-spacing: 2px;
+      color: #e94560;
+    }
+
+    #status {
+      font-size: 1.2rem;
+      margin-bottom: 1.5rem;
+      min-height: 1.5rem;
+      color: #a8dadc;
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(3, 110px);
+      grid-template-rows: repeat(3, 110px);
+      gap: 8px;
+    }
+
+    .cell {
+      width: 110px;
+      height: 110px;
+      background: #16213e;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3rem;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      user-select: none;
+    }
+
+    .cell:hover:not(.taken) {
+      background: #0f3460;
+      transform: scale(1.05);
+    }
+
+    .cell.x {
+      color: #e94560;
+    }
+
+    .cell.o {
+      color: #a8dadc;
+    }
+
+    .cell.win {
+      background: #0f3460;
+      animation: pulse 0.5s ease;
+    }
+
+    @keyframes pulse {
+      0%   { transform: scale(1); }
+      50%  { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    #restart {
+      margin-top: 2rem;
+      padding: 0.7rem 2rem;
+      font-size: 1rem;
+      background: #e94560;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    #restart:hover {
+      background: #c73652;
+    }
+
+    #score {
+      display: flex;
+      gap: 3rem;
+      margin-bottom: 1.5rem;
+      font-size: 1rem;
+    }
+
+    .score-box {
+      text-align: center;
+    }
+
+    .score-box span {
+      display: block;
+      font-size: 1.8rem;
+      font-weight: bold;
+    }
+
+    .score-x span { color: #e94560; }
+    .score-o span { color: #a8dadc; }
+    .score-d span { color: #888; }
+  </style>
+</head>
+<body>
+
+  <h1>Kółko i Krzyżyk</h1>
+
+  <div id="score">
+    <div class="score-box score-x">X <span id="scoreX">0</span></div>
+    <div class="score-box score-d">Remis <span id="scoreD">0</span></div>
+    <div class="score-box score-o">O <span id="scoreO">0</span></div>
+  </div>
+
+  <div id="status">Ruch gracza: X</div>
+
+  <div id="board">
+    <div class="cell" data-i="0"></div>
+    <div class="cell" data-i="1"></div>
+    <div class="cell" data-i="2"></div>
+    <div class="cell" data-i="3"></div>
+    <div class="cell" data-i="4"></div>
+    <div class="cell" data-i="5"></div>
+    <div class="cell" data-i="6"></div>
+    <div class="cell" data-i="7"></div>
+    <div class="cell" data-i="8"></div>
+  </div>
+
+  <button id="restart">Nowa gra</button>
+
+  <script>
+    const WINS = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    let board, current, gameOver, score;
+
+    function init() {
+      board = Array(9).fill('');
+      current = 'X';
+      gameOver = false;
+      score = score || { X: 0, O: 0, D: 0 };
+      document.querySelectorAll('.cell').forEach(c => {
+        c.textContent = '';
+        c.className = 'cell';
+      });
+      setStatus(`Ruch gracza: ${current}`);
+    }
+
+    function setStatus(msg) {
+      document.getElementById('status').textContent = msg;
+    }
+
+    function updateScore() {
+      document.getElementById('scoreX').textContent = score.X;
+      document.getElementById('scoreO').textContent = score.O;
+      document.getElementById('scoreD').textContent = score.D;
+    }
+
+    function checkWin(player) {
+      return WINS.find(combo => combo.every(i => board[i] === player)) || null;
+    }
+
+    document.getElementById('board').addEventListener('click', e => {
+      const cell = e.target.closest('.cell');
+      if (!cell || gameOver || board[cell.dataset.i]) return;
+
+      const i = +cell.dataset.i;
+      board[i] = current;
+      cell.textContent = current === 'X' ? '✕' : '○';
+      cell.classList.add(current.toLowerCase(), 'taken');
+
+      const win = checkWin(current);
+      if (win) {
+        win.forEach(idx => document.querySelector(`[data-i="${idx}"]`).classList.add('win'));
+        setStatus(`Gracz ${current} wygrywa!`);
+        score[current]++;
+        updateScore();
+        gameOver = true;
+      } else if (board.every(v => v)) {
+        setStatus('Remis!');
+        score.D++;
+        updateScore();
+        gameOver = true;
+      } else {
+        current = current === 'X' ? 'O' : 'X';
+        setStatus(`Ruch gracza: ${current}`);
+      }
+    });
+
+    document.getElementById('restart').addEventListener('click', init);
+
+    score = { X: 0, O: 0, D: 0 };
+    init();
+    updateScore();
+  </script>
+
+</body>
+</html>
